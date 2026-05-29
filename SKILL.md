@@ -1,6 +1,6 @@
 ---
 name: spd-analyzer
-version: 1.0.0
+version: 1.1.0
 description: 谱位决策法（SPD）分析工具 — 输入业务流程描述，输出每个决策点的推荐智能形态方案
 trigger_words:
   - SPD分析
@@ -11,6 +11,9 @@ trigger_words:
   - 智能形态
   - spd analyze
   - analyze architecture decision
+# ── 跨平台兼容字段 ──
+reference_name: spd-analyzer    # Claude Code 加载 Skill 的标识符
+# ─────────────────────
 ---
 
 # spd-analyzer — 谱位决策法分析工具

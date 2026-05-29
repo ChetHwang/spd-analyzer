@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [1.1.0]
+
+跨平台适配版本。
+
+- SKILL.md 新增 `reference_name` 字段，原生兼容 Claude Code 的 Skill 加载机制。
+- 新增 `PROMPT.md`：自包含单文件版，内嵌全部 YAML 查表（三角映射、打分量规、角色矩阵、形态选型表），可直接粘贴到任意 AI 平台（Cursor/Windsurf/Copilot/GPTs/Claude.ai/Gemini/DeepSeek 等）使用。
+- README.md 新增平台兼容性对照表 + 完整英文版（含安装指引）。
+
 ## [1.0.0]
 
 首个发布版本。

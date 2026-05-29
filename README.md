@@ -56,6 +56,38 @@ spd-analyzer/
 └── tests/regression.py       # 结构化回归自检
 ```
 
+## 跨平台兼容性
+
+本 Skill 以 Agent Skill 格式编写，**方法论不依赖任何平台**。以下为各平台使用方式：
+
+| 平台 | 使用方式 | 体验 |
+|------|---------|:---:|
+| **WorkBuddy** | 原生安装，触发词路由 + 渐进式加载 references | 完整体验 |
+| **Claude Code** | 原生安装，`reference_name: spd-analyzer` 加载 | 接近完整 |
+| **Cursor / Windsurf** | 粘贴 [`PROMPT.md`](PROMPT.md) 到 `.cursorrules` 或自定义指令 | 单文件版 |
+| **GitHub Copilot** | 粘贴 [`PROMPT.md`](PROMPT.md) 到 `.github/copilot-instructions.md` | 单文件版 |
+| **Cline / Continue.dev** | 粘贴 [`PROMPT.md`](PROMPT.md) 到对应 rules 文件 | 单文件版 |
+| **ChatGPT GPTs / Claude.ai Projects** | 粘贴 [`PROMPT.md`](PROMPT.md) 到 Instructions/Project knowledge | 单文件版 |
+| **Gemini Gems / DeepSeek** | 粘贴 [`PROMPT.md`](PROMPT.md) 到系统指令 | 单文件版 |
+
+> **PROMPT.md** 是自包含版本，已将全部 YAML 查表内联。粘贴即用，但无渐进式加载和命令路由。有 Skill 系统的平台优先使用原生版。
+
+### 安装方式
+
+**WorkBuddy**
+```bash
+# 将 spd-analyzer 目录放入 ~/.workbuddy/skills/ 即可
+```
+
+**Claude Code**
+```bash
+# 将 spd-analyzer 目录放入项目或用户 skills 目录
+ln -s /path/to/spd-analyzer ~/.claude/skills/spd-analyzer
+```
+
+**其他平台**
+复制 [`PROMPT.md`](PROMPT.md) 全文到该平台的系统指令/自定义指令位置。
+
 ## 运行测试
 
 ```bash
@@ -67,5 +99,112 @@ python3 tests/regression.py
 依赖：`pyyaml`（`pip install pyyaml`）。
 
 ## License
+
+[MIT](LICENSE)
+
+---
+
+# English
+
+## spd-analyzer
+
+> Spectrum-Position Decision (SPD) analysis tool — feed it a business process description, get back the recommended intelligence form for each decision point along the "fixed ↔ fluid" spectrum.
+
+This is an [Agent Skill](https://docs.claude.com) that works across any industry and any scenario where you need to decide "which steps should use AI, and to what extent."
+
+### What It Solves
+
+A common mistake in AI-native systems is "use AI everywhere" or "decide by gut feeling where to use AI." SPD's core premise: **choose the optimal position on the fixed↔fluid spectrum for each decision point.** This tool operationalizes that methodology into a structured, auditable analysis.
+
+### Methodology Summary
+
+**Intelligence Spectrum (5 forms)**: Code/API → Config/Rules → Skill Logic → Expert Reasoning → Pure Conversation
+
+**Four-layer Architecture**: L0 AI Decision / L1 Business Rules / L2 General Computing / L3 Capability Base
+
+**Intelligence Position Triangle** (determines which layer each point belongs to):
+
+| Factor | Core Question |
+|--------|--------------|
+| Enumerability | Can all cases be written into a single table? |
+| Error Cost | What's the worst-case consequence of getting it wrong? (includes reversibility sub-dimension) |
+| Adaptability | How often do the rules change? |
+
+**Six-step Process**: S0 Human-AI Role Assessment → S1 Decision Point Decomposition → S2 Intelligence Layer Positioning → S2.5 Data Feasibility Check → S3 Decision Domain Boundary Drawing → S4 Form Selection & Orchestration → S5 Evolution Stage Annotation
+
+### Usage
+
+After installation in an Agent Skills-compatible environment, invoke via trigger words:
+
+- **Full analysis** — "Run SPD analysis on this process: ..."
+- **Quick assess** — "Quickly assess the AI feasibility of this process: ..." (S0+S1+S2 only)
+- **Review architecture** — "Use SPD to review this existing design: ..."
+
+### Cross-Platform Compatibility
+
+This Skill uses the Agent Skills format, but its methodology is platform-agnostic.
+
+| Platform | Method | Experience |
+|----------|--------|:---:|
+| **WorkBuddy** | Native install, trigger word routing + progressive reference loading | Full |
+| **Claude Code** | Native install via `reference_name: spd-analyzer` | Near-full |
+| **Cursor / Windsurf** | Paste [`PROMPT.md`](PROMPT.md) into `.cursorrules` or custom instructions | Standalone |
+| **GitHub Copilot** | Paste [`PROMPT.md`](PROMPT.md) into `.github/copilot-instructions.md` | Standalone |
+| **Cline / Continue.dev** | Paste [`PROMPT.md`](PROMPT.md) into rules file | Standalone |
+| **ChatGPT GPTs / Claude.ai Projects** | Paste [`PROMPT.md`](PROMPT.md) into Instructions/Project knowledge | Standalone |
+| **Gemini Gems / DeepSeek** | Paste [`PROMPT.md`](PROMPT.md) into system prompt | Standalone |
+
+> **PROMPT.md** is the self-contained version with all YAML lookup tables inlined. Paste-and-go, but lacks progressive loading and command routing. Platforms with Skill systems should prefer the native version.
+
+### Installation
+
+**WorkBuddy**
+```bash
+# Place spd-analyzer directory under ~/.workbuddy/skills/
+```
+
+**Claude Code**
+```bash
+# Place spd-analyzer directory under project or user skills directory
+ln -s /path/to/spd-analyzer ~/.claude/skills/spd-analyzer
+```
+
+**Other Platforms**
+Copy the full content of [`PROMPT.md`](PROMPT.md) to the platform's system instruction / custom instruction location.
+
+### Directory Structure
+
+```
+spd-analyzer/
+├── SKILL.md                  # Entry: trigger words, command routing, core principles
+├── PROMPT.md                 # Self-contained version for paste-anywhere use
+├── commands/
+│   ├── analyze.md            #   Full six-step analysis
+│   ├── quick-assess.md       #   Quick feasibility assessment
+│   └── review-decision.md    #   Review existing architecture
+├── references/
+│   ├── methodology-summary.md
+│   ├── scoring-rubric.yml      # Three-factor H/M/L scoring rubric
+│   ├── triangle-mapping.yml    # Three-factor → layer mapping (27 combinations)
+│   ├── s0-role-matrix.yml      # S0 human-AI role matrix
+│   ├── s4-form-selector.yml    # S4 form selection table
+│   ├── evaluation-card.md      # Business stakeholder evaluation card
+│   └── examples/
+├── shared/output-schema.md   # Output report format specification
+├── test-prompts.json         # Example inputs
+└── tests/regression.py       # Structured regression self-check
+```
+
+### Running Tests
+
+```bash
+python3 tests/regression.py
+```
+
+Validates four core invariants: 27 factor combinations 100% mappable, reversibility routing effective when error cost is high, all YAML valid, every resolution rule carries a canonical flag. Exit code 0 = pass.
+
+Dependency: `pyyaml` (`pip install pyyaml`).
+
+### License
 
 [MIT](LICENSE)
