@@ -1,0 +1,186 @@
+# 三因素 → 层级映射表
+# Skill 在 S2 中【查表+按规则解析】，不需要 AI 自由推理。
+# 三因素各取 high/medium/low，共 27 种组合。
+# 解析方式：先匹配 anchors（代表性锚点），未命中则按 resolution_rules 的
+# 优先级顺序逐条判定，规则覆盖全部 27 种组合。永远不会落表外。
+
+# ─────────────────────────────────────────────
+# A. 代表性锚点（论文原表 5 行，作为最高置信度直接命中）
+# ─────────────────────────────────────────────
+anchors:
+  - enumerability: high
+    error_cost: any
+    adaptability: low
+    level: L3
+    form: "MCP / API"
+    timing: "设计时固定"
+
+  - enumerability: high
+    error_cost: any
+    adaptability: medium
+    level: L2
+    form: "通用 Skill"
+    timing: "设计时固定"
+
+  - enumerability: medium
+    error_cost: medium
+    adaptability: medium
+    level: L1
+    form: "业务 Skill"
+    timing: "设计时 + 运行时"
+
+  - enumerability: low
+    error_cost: low
+    adaptability: high
+    level: L0
+    form: "Expert / AI 判断节点"
+    timing: "运行时动态"
+
+  # 注：原论文锚点 (low, high, high) → "L0 + 人工审核" 已下沉到
+  # resolution_rules priority 1 / 1.5，按可逆性细分（事前 vs 事后人审）。
+  # 此处不再设锚点，避免锚点短路掉可逆性二级路由。
+
+# ─────────────────────────────────────────────
+# 错误代价子维度：可逆性（reversibility）
+# 论文将错误代价拆为「最大财务损失 / 是否可逆 / 影响范围」三子维度。
+# 其中【可逆性】对路由最关键，作为 error_cost=high 时的二级判据：
+#   - irreversible（不可逆，如已退款/已发通知/已删除）→ 人审必须在执行【前】
+#   - reversible（可逆，可回滚/可事后纠正）→ 允许 AI 先执行 + 事后审/抽检 + 回滚
+# 若用户未提供可逆性 → 默认按 irreversible 处理（保守安全）。
+# ─────────────────────────────────────────────
+
+# 层级标签说明（canonical=true 为论文原文层级；false 为本工具的工程化扩展）
+# 扩展标签在输出时必须显式标注"（方法论扩展）"，避免与原文混淆。
+
+# ─────────────────────────────────────────────
+# B. 全覆盖解析规则（按 priority 从小到大逐条匹配，命中即停）
+#    论文原则："高错误代价场景，可穷举性和适应性的权重应被调低——安全优先"
+#    因此 error_cost=high 拥有最高优先级（安全 override）。
+# ─────────────────────────────────────────────
+resolution_rules:
+  # —— 安全 override：高错误代价优先于其他因素，并按可逆性二次分流 ——
+  - priority: 1
+    when: { error_cost: high, enumerability: low, reversibility: irreversible }
+    level: "L0 + 事前人工审核"
+    canonical: true            # 论文原表"L0 + 人工审核"
+    form: "AI 推理 + 强制人审批（执行前）"
+    timing: "运行时 + Router 升级（人审在执行前）"
+    note: "不可穷举 + 高代价 + 不可逆 → AI 出建议，但必须人在执行前审批。对应论文可编程路由器高风险路径。"
+
+  - priority: 1.5
+    when: { error_cost: high, enumerability: low, reversibility: reversible }
+    level: "L0 + 事后审核"
+    canonical: false           # 方法论扩展：可逆场景放宽为事后审
+    form: "AI 推理自动执行 + 事后抽检 + 回滚机制"
+    timing: "运行时（人审在执行后）"
+    note: "不可穷举 + 高代价但可逆 → AI 可先执行，靠回滚与事后抽检兜底，降低人审瓶颈。"
+
+  - priority: 2
+    when: { error_cost: high, enumerability: medium }   # 任意 adaptability
+    level: "L1 + 人工审核"
+    canonical: false           # 方法论扩展：原文四层无此复合标签
+    form: "业务 Skill（规则+配置+AI兜底）+ 高风险路径人审；不可逆则人审前置，可逆则事后抽检"
+    timing: "设计时 + 运行时 + Router 升级"
+    note: "部分可穷举且代价高 → 规则优先承载，AI 仅兜底，高风险样本按可逆性决定人审时点。"
+
+  - priority: 3
+    when: { error_cost: high, enumerability: high }     # 任意 adaptability
+    level: L3
+    canonical: true
+    form: "MCP / API（确定性执行 + 校验器）"
+    timing: "设计时固定"
+    note: "完全可穷举且代价高 → 固化为确定性函数，附 Cell 验证器，安全优先压低适应性权重。"
+
+  # —— 错误代价 low/medium：以可穷举性为主轴，适应性微调承载形态 ——
+  # 高可穷举
+  - priority: 4
+    when: { enumerability: high, adaptability: low }    # error_cost low/medium
+    level: L3
+    canonical: true
+    form: "MCP / API"
+    timing: "设计时固定"
+
+  - priority: 5
+    when: { enumerability: high, adaptability: medium }
+    level: L2
+    canonical: true
+    form: "通用 Skill"
+    timing: "设计时固定"
+
+  - priority: 6
+    when: { enumerability: high, adaptability: high }
+    level: L2
+    canonical: false           # 方法论扩展：L2 + 配置外置（罕见组合）
+    rarity: rare               # 能全枚举又频繁变，现实少见；论文倾向"配置而非 AI"
+    form: "通用 Skill（配置驱动，配置项承接高频变化）"
+    timing: "设计时 + 运行时配置"
+    note: "可全枚举但变化频繁 → 仍固化为 Skill，把易变部分外置为配置而非用 AI。现实罕见，命中时提示用户复核可穷举性打分。"
+
+  # 中可穷举
+  - priority: 7
+    when: { enumerability: medium, adaptability: low }
+    level: L1
+    canonical: true
+    form: "业务 Skill（规则为主，配置极少）"
+    timing: "设计时为主"
+
+  - priority: 8
+    when: { enumerability: medium, adaptability: medium }
+    level: L1
+    canonical: true
+    form: "业务 Skill（规则+配置+AI兜底）"
+    timing: "设计时 + 运行时"
+
+  - priority: 9
+    when: { enumerability: medium, adaptability: high }
+    level: L1
+    canonical: false           # 方法论扩展：L1 主路径 + L0 兜底分支
+    form: "业务 Skill + L0 AI 兜底（高适应分支交 AI 实时推理）"
+    timing: "设计时 + 运行时动态"
+    note: "半可穷举但高适应 → 规则覆盖主路径，长尾/上下文依赖分支降给 AI。"
+
+  # 低可穷举（error_cost 已非 high）
+  - priority: 10
+    when: { enumerability: low, adaptability: low }
+    level: L0
+    canonical: true
+    form: "L0 Expert（先跑通）→ 按 S5 触发条件逐步编译为 L1 业务 Skill"
+    timing: "运行时，倾向逐步固化"
+    note: "不可穷举但低代价低适应 → 先用 AI 跑通，稳定后按 S5 编译。低适应意味着编译时机会很快到来。"
+
+  - priority: 11
+    when: { enumerability: low, adaptability: medium }
+    level: L0
+    canonical: true
+    form: "Expert / AI 判断节点"
+    timing: "运行时动态"
+
+  - priority: 12
+    when: { enumerability: low, adaptability: high }
+    level: L0
+    canonical: true
+    form: "Expert / AI 判断节点"
+    timing: "运行时动态"
+
+# ─────────────────────────────────────────────
+# C. 兜底规则（理论上 B 已覆盖全部 27 组合；此项仅防御因素值缺失/异常）
+# ─────────────────────────────────────────────
+fallback:
+  condition: "三因素中任一缺失或无法判定 H/M/L"
+  action: "向用户追问缺失因素，不得直接臆测"
+  if_user_refuses:
+    level: L1
+    form: "业务 Skill（保守默认：规则为主 + AI 兜底 + 人工抽检）"
+    note: "无法定位时取中间偏保守形态，并显式标注'因 {缺失因素} 未定，按默认降级处理'。"
+
+# ─────────────────────────────────────────────
+# 解析顺序（Skill 必须遵守）
+# ─────────────────────────────────────────────
+resolution_order:
+  - "1. 三因素是否齐全？否 → 走 fallback。"
+  - "2. 若 error_cost=high，确认是否已采集 reversibility；未采集 → 默认 irreversible（保守）。"
+  - "3. 是否命中 anchors？是 → 直接采用，标注'锚点命中（高置信）'。"
+  - "4. 否 → 按 resolution_rules priority 升序匹配第一条满足 when 的规则。"
+  - "5. 若命中规则 canonical=false → 输出形态时附'（方法论扩展）'标注。"
+  - "6. 若命中规则带 rarity=rare → 提示用户复核相关因素打分。"
+  - "7. 输出层级 + 承载形态 + note，并注明命中的锚点或 priority 编号，保证可审计。"

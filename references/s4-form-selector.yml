@@ -1,0 +1,27 @@
+# S4 承载形态选型
+call_patterns:
+  - pattern: "多场景无状态复用"
+    form: "通用 Skill"
+    traits: "纯函数、输入驱动、幂等"
+
+  - pattern: "特定流程串联"
+    form: "业务 Skill"
+    traits: "有流程位置、管理数据传递"
+
+  - pattern: "全局自主决策"
+    form: "Expert"
+    traits: "agent.md 定义决策框架"
+
+  - pattern: "底层原子能力"
+    form: "MCP Plugin"
+    traits: "单一职责、确定性执行"
+
+topology_options:
+  - name: "集中式编排"
+    when: "任务确定性高 · 流程结构清晰 · 质量优先"
+
+  - name: "去中心化协作"
+    when: "任务边界模糊 · 需多视角竞争/协商 · 灵活优先"
+
+  - name: "混合拓扑（推荐）"
+    when: "确定性流程走集中式，需多视角推理的走对等协商"

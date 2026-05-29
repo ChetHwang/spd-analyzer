@@ -1,0 +1,34 @@
+# S0 人机角色判定矩阵
+# 三因素 → 角色模式
+factors:
+  emotional_density:
+    question: "这个流程需要与人建立信任、共情或说服吗？"
+    yes_leans: human
+    no_leans: ai
+
+  realtime_interaction:
+    question: "需要与人实时对话、察言观色吗？"
+    yes_leans: human
+    no_leans: ai
+
+  accountability:
+    question: "出了问题，能接受系统兜底还是必须有人担责？"
+    system_ok: ai
+    human_required: human
+
+role_modes:
+  - name: "AI 主导"
+    condition: "三因素全部偏 AI"
+    constraint: "完整走 S1-S5"
+
+  - name: "AI 辅助"
+    condition: "1-2 个因素偏人"
+    constraint: "S1-S5，形态限定为建议/提醒/预填"
+
+  - name: "人主导·AI 监控"
+    condition: "2-3 个因素偏人，但有后台监控价值"
+    constraint: "AI 仅 L2 监控 + L0 事后分析"
+
+  - name: "纯人工"
+    condition: "三因素全部偏人 且 无后台监控价值"
+    constraint: "终止分析"
